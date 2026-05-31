@@ -1,0 +1,28 @@
+services:
+  backend:
+    build:
+      context: .
+    container_name: rag-studio-api
+    env_file:
+      - .env
+    environment:
+      OLLAMA_BASE_URL: ${OLLAMA_BASE_URL:-http://host.docker.internal:11434}
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./uploads:/app/uploads
+      - ./db:/app/db
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+
+  frontend:
+    build:
+      context: ./frontend
+      args:
+        NEXT_PUBLIC_API_BASE_URL: ${NEXT_PUBLIC_API_BASE_URL:-http://127.0.0.1:8000}
+    container_name: rag-studio-web
+    depends_on:
+      - backend
+    ports:
+      - "3000:3000"
+
