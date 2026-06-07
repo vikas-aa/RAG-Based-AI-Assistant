@@ -1,5 +1,6 @@
 'use client';
 
+import React, { useState } from 'react';
 import { Clipboard, Copy } from 'lucide-react';
 import type { CSSProperties } from 'react';
 import ReactMarkdown from 'react-markdown';
@@ -10,7 +11,7 @@ import type { Pluggable } from 'unified';
 import { ChatMessage } from '@/features/chat/types/chat.types';
 import { cn, formatTimestamp } from '@/shared/lib/utils';
 import { Button } from '@/shared/components/ui/button';
-import { useState } from 'react';
+import { SourceList } from '@/features/chat/components/source-list';
 
 interface MessageBubbleProps {
   message: ChatMessage;
@@ -19,10 +20,10 @@ interface MessageBubbleProps {
 const markdownPlugins: Pluggable[] = [remarkGfm as Pluggable];
 const syntaxTheme = oneDark as Record<string, CSSProperties>;
 
-export function MessageBubble({ message }: MessageBubbleProps) {
+export const MessageBubble = React.memo(function MessageBubble({ message }: MessageBubbleProps) {
   const [copied, setCopied] = useState(false);
   const bubbleClasses = cn(
-    'group relative rounded-3xl border p-5 shadow-sm transition',
+    'group relative rounded-3xl border p-5 shadow-sm transition duration-200',
     message.role === 'user'
       ? 'border-slate-700/70 bg-slate-900/80 text-slate-100'
       : 'border-slate-700/70 bg-slate-950/90 text-slate-100'
@@ -36,7 +37,7 @@ export function MessageBubble({ message }: MessageBubbleProps) {
 
   return (
     <div className={bubbleClasses}>
-      <div className="mb-3 flex items-center justify-between gap-4">
+      <div className="mb-4 flex items-center justify-between gap-4">
         <div>
           <p className="text-sm font-semibold text-white">{message.role === 'user' ? 'You' : 'Assistant'}</p>
           <p className="text-xs text-slate-400">{formatTimestamp(new Date(message.timestamp))}</p>
@@ -63,6 +64,7 @@ export function MessageBubble({ message }: MessageBubbleProps) {
           {message.content}
         </ReactMarkdown>
       </div>
+      <SourceList sources={message.sources} />
     </div>
   );
-}
+});

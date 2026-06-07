@@ -148,8 +148,20 @@ export const useChatStore = create<ChatState>()(
       },
       setTyping: (value) => set({ isTyping: value }),
       setUploadOpen: (value) => set({ isUploadOpen: value }),
-      toggleTheme: () => set((state) => ({ theme: state.theme === 'dark' ? 'light' : 'dark' })),
-      restoreTheme: () => undefined
+      toggleTheme: () => {
+        const nextTheme = get().theme === 'dark' ? 'light' : 'dark';
+        if (typeof window !== 'undefined') {
+          window.localStorage.setItem('rag-theme', nextTheme);
+        }
+        set({ theme: nextTheme });
+      },
+      restoreTheme: () => {
+        if (typeof window === 'undefined') return;
+        const storedTheme = window.localStorage.getItem('rag-theme');
+        const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+        const nextTheme = storedTheme === 'light' || storedTheme === 'dark' ? storedTheme : prefersDark ? 'dark' : 'light';
+        set({ theme: nextTheme });
+      }
     }),
     {
       name: 'rag-ai-store',
