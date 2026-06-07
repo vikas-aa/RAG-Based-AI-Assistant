@@ -3,8 +3,14 @@ venv
 __pycache__
 *.pyc
 .env
+.env.*
+!.env.example
 .git
 db
 uploads
 frontend
-
+*.pem
+*.key
+*.crt
+*.p12
+*.pfx

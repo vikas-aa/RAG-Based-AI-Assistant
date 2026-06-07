@@ -1,12 +1,33 @@
 services:
   backend:
     build:
-      context: .
+      context: ./backend
     container_name: rag-studio-api
-    env_file:
-      - .env
     environment:
+      APP_NAME: ${APP_NAME:-RAG Studio API}
+      ENVIRONMENT: ${ENVIRONMENT:-development}
+      API_PREFIX: ${API_PREFIX:-/api}
+      LOG_LEVEL: ${LOG_LEVEL:-INFO}
+      ALLOWED_HOSTS: ${ALLOWED_HOSTS:-*}
+      APP_API_KEY: ${APP_API_KEY:-}
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:3000,http://127.0.0.1:3000}
+      UPLOAD_DIR: ${UPLOAD_DIR:-uploads}
+      CHROMA_DB_DIR: ${CHROMA_DB_DIR:-db}
+      DOCUMENT_MANIFEST_PATH: ${DOCUMENT_MANIFEST_PATH:-db/documents.json}
+      CHROMA_COLLECTION_NAME: ${CHROMA_COLLECTION_NAME:-langchain}
       OLLAMA_BASE_URL: ${OLLAMA_BASE_URL:-http://host.docker.internal:11434}
+      OLLAMA_LLM_MODEL: ${OLLAMA_LLM_MODEL:-llama3}
+      OLLAMA_EMBEDDING_MODEL: ${OLLAMA_EMBEDDING_MODEL:-nomic-embed-text}
+      LLM_TEMPERATURE: ${LLM_TEMPERATURE:-0.1}
+      RAG_CHUNK_SIZE: ${RAG_CHUNK_SIZE:-1000}
+      RAG_CHUNK_OVERLAP: ${RAG_CHUNK_OVERLAP:-180}
+      RAG_RETRIEVAL_K: ${RAG_RETRIEVAL_K:-5}
+      RAG_MMR_FETCH_K: ${RAG_MMR_FETCH_K:-16}
+      RAG_MIN_RELEVANCE_SCORE: ${RAG_MIN_RELEVANCE_SCORE:-0.0}
+      CHAT_MEMORY_WINDOW_MESSAGES: ${CHAT_MEMORY_WINDOW_MESSAGES:-8}
+      CHAT_MAX_MEMORY_SESSIONS: ${CHAT_MAX_MEMORY_SESSIONS:-250}
+      CHAT_SESSION_TTL_MINUTES: ${CHAT_SESSION_TTL_MINUTES:-240}
+      MAX_UPLOAD_MB: ${MAX_UPLOAD_MB:-25}
     ports:
       - "8000:8000"
     volumes:
@@ -20,9 +41,10 @@ services:
       context: ./frontend
       args:
         NEXT_PUBLIC_API_BASE_URL: ${NEXT_PUBLIC_API_BASE_URL:-http://127.0.0.1:8000}
+        NEXT_PUBLIC_MAX_UPLOAD_MB: ${NEXT_PUBLIC_MAX_UPLOAD_MB:-25}
+        NEXT_PUBLIC_API_KEY: ${NEXT_PUBLIC_API_KEY:-}
     container_name: rag-studio-web
     depends_on:
       - backend
     ports:
       - "3000:3000"
-

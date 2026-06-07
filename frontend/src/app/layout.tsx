@@ -1,17 +1,17 @@
 import './globals.css';
 import type { Metadata } from 'next';
-import { ThemeProvider } from '@/components/common/theme-provider';
-import { AppToaster } from '@/components/ui/toast';
+import { ThemeProvider } from '@/shared/components/common/theme-provider';
+import { AppToaster } from '@/shared/components/ui/toast';
 
 export const metadata: Metadata = {
-  title: 'RAG Studio',
-  description: 'A polished private AI workspace for chat and PDF knowledge.'
+  title: 'RAG AI Assistant',
+  description: 'AI-powered retrieval augmented generation chat interface for PDF knowledge retrieval.'
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" suppressHydrationWarning>
-      <body className="min-h-screen bg-white text-zinc-950 antialiased dark:bg-zinc-950 dark:text-zinc-100">
+    <html lang="en">
+      <body className="min-h-screen bg-slate-950 text-slate-100">
         <ThemeProvider>
           <AppToaster />
           {children}

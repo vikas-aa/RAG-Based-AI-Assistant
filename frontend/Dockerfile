@@ -6,7 +6,11 @@ RUN npm ci
 FROM node:20-alpine AS builder
 WORKDIR /app
 ARG NEXT_PUBLIC_API_BASE_URL
+ARG NEXT_PUBLIC_MAX_UPLOAD_MB
+ARG NEXT_PUBLIC_API_KEY
 ENV NEXT_PUBLIC_API_BASE_URL=$NEXT_PUBLIC_API_BASE_URL
+ENV NEXT_PUBLIC_MAX_UPLOAD_MB=$NEXT_PUBLIC_MAX_UPLOAD_MB
+ENV NEXT_PUBLIC_API_KEY=$NEXT_PUBLIC_API_KEY
 COPY --from=deps /app/node_modules ./node_modules
 COPY . .
 RUN npm run build
@@ -23,4 +27,3 @@ COPY --from=builder /app/next.config.js ./next.config.js
 EXPOSE 3000
 
 CMD ["npm", "run", "start"]
-

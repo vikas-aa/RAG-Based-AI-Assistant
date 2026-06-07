@@ -1,176 +1,318 @@
 # RAG Studio
 
-RAG Studio is a local AI PDF chat application built with FastAPI, Ollama, ChromaDB, LangChain, and Next.js.
+## Start The Backend
 
-## Project structure
+```powershell
+cd backend
+python -m venv ..\venv
+..\venv\Scripts\activate
+pip install -r requirements.txt
+copy .env.example .env
+ollama pull llama3
+ollama pull nomic-embed-text
+uvicorn main:app --reload --host 127.0.0.1 --port 8000
+```
 
-- `app/` - backend FastAPI code, API routes, configuration, services, and storage helpers.
-- `rag/` - legacy RAG helpers and wrappers.
-- `routes/` - compatibility route exports.
-- `db/` - local ChromaDB persistence and document manifest data.
-- `uploads/` - uploaded files stored by the backend.
-- `frontend/` - Next.js app, React UI, API client, and frontend state.
+From the repository root you can also run the same command because `main.py` forwards to `backend.main`:
 
-## Files not committed to Git
+```powershell
+uvicorn main:app --reload --host 127.0.0.1 --port 8000
+```
 
-The following directories and files are intentionally ignored and should not be uploaded to GitHub:
 
-- `db/`
-- `uploads/`
-- `.env`
-- `frontend/.env.local`
-- `frontend/.env`
-- `venv/` or `.venv/`
-- `frontend/node_modules/`
-- `frontend/.next/`
-- `__pycache__/`
-- `*.log`
-- `.DS_Store`
-- `Thumbs.db`
+Backend API: `http://127.0.0.1:8000`
 
-## Prerequisites
+Health check:
+
+```powershell
+curl http://127.0.0.1:8000/api/health
+```
+
+## Start The Frontend
+
+```powershell
+cd frontend
+npm install
+copy .env.example .env.local
+npm run dev
+```
+
+Frontend app: `http://localhost:3000`
+
+If PowerShell blocks `npm.ps1`, use:
+
+```powershell
+npm.cmd run dev
+```
+
+## Overview
+
+RAG Studio is a local-first GenAI portfolio project for chatting with uploaded PDF documents. The backend validates and indexes PDFs, stores chunks in ChromaDB, retrieves relevant context, and uses Ollama for local LLM generation. The frontend is a Next.js workspace with chat sessions, upload flows, document listing, markdown rendering, and persistent local UI state.
+
+The project is now organized as a clear monorepo:
+
+- `backend/` contains the FastAPI API, RAG services, schemas, storage adapters, Dockerfile, tests, and Python dependencies.
+- `frontend/` contains the Next.js application with a feature-first chat module and shared UI/lib infrastructure.
+- `db/` and `uploads/` stay at the repository root as runtime storage so existing indexed data and uploaded PDFs remain intact.
+- `docs/` contains supplementary architecture and deployment notes.
+
+## Installation
+
+### Prerequisites
 
 - Python 3.11 or newer
 - Node.js 20 or newer
 - npm
-- Ollama installed and running locally
-- Docker and Docker Compose (optional)
+- Ollama installed and running
+- Docker and Docker Compose, optional
 
-## Backend setup
-
-1. Create and activate a virtual environment:
+### Backend Installation
 
 ```powershell
-python -m venv venv
-venv\Scripts\activate
-```
-
-2. Install backend dependencies:
-
-```powershell
+cd backend
+python -m venv ..\venv
+..\venv\Scripts\activate
 pip install -r requirements.txt
-```
-
-3. Copy the example environment file:
-
-```powershell
 copy .env.example .env
 ```
 
-4. Pull the required Ollama models:
+Install local Ollama models:
 
 ```powershell
 ollama pull llama3
 ollama pull nomic-embed-text
 ```
 
-5. Start the backend server:
-
-```powershell
-uvicorn main:app --reload --host 127.0.0.1 --port 8000
-```
-
-The backend API will be available at `http://127.0.0.1:8000`.
-
-## Frontend setup
-
-1. Change into the frontend folder:
+### Frontend Installation
 
 ```powershell
 cd frontend
-```
-
-2. Install frontend dependencies:
-
-```powershell
 npm install
-```
-
-3. Copy the frontend environment file:
-
-```powershell
 copy .env.example .env.local
 ```
 
-4. Start the frontend:
+## Environment Setup
 
-```powershell
-npm run dev
-```
+Backend environment file: `backend/.env`
 
-Open `http://localhost:3000` in your browser.
+Important backend variables:
 
-> On Linux or macOS, use `cp` instead of `copy`.
+- `APP_NAME` - FastAPI application name.
+- `ENVIRONMENT` - `development` or `production`.
+- `API_PREFIX` - API namespace, default `/api`.
+- `APP_API_KEY` - optional private API key required through `X-API-Key`.
+- `CORS_ORIGINS` - comma-separated frontend origins allowed to call the backend.
+- `ALLOWED_HOSTS` - trusted backend hostnames.
+- `UPLOAD_DIR` - uploaded PDF storage path.
+- `CHROMA_DB_DIR` - ChromaDB persistence path.
+- `DOCUMENT_MANIFEST_PATH` - JSON document catalog path.
+- `OLLAMA_BASE_URL` - Ollama server URL.
+- `OLLAMA_LLM_MODEL` - chat model, default `llama3`.
+- `OLLAMA_EMBEDDING_MODEL` - embedding model, default `nomic-embed-text`.
+- `RAG_CHUNK_SIZE`, `RAG_CHUNK_OVERLAP` - PDF chunking controls.
+- `RAG_RETRIEVAL_K`, `RAG_MMR_FETCH_K` - retrieval controls.
+- `MAX_UPLOAD_MB` - maximum PDF upload size.
 
-## Docker setup
+Frontend environment file: `frontend/.env.local`
 
-If you prefer Docker, run:
+Important frontend variables:
+
+- `NEXT_PUBLIC_API_BASE_URL` - backend URL, default `http://127.0.0.1:8000`.
+- `NEXT_PUBLIC_MAX_UPLOAD_MB` - frontend upload-size hint.
+- `NEXT_PUBLIC_API_KEY` - optional API key header for private/internal demos.
+
+Browser-exposed `NEXT_PUBLIC_*` values are visible to users. Use a real identity provider or auth proxy before exposing a public SaaS deployment.
+
+## Tech Stack
+
+### Frontend Technologies
+
+- Next.js 14 App Router
+- React 18
+- TypeScript
+- Tailwind CSS
+- Zustand
+- Axios
+- React Markdown
+- Framer Motion
+- Lucide React
+
+### Backend Technologies
+
+- FastAPI
+- Uvicorn
+- Python 3.11
+- Pydantic
+- pypdf
+- LangChain document primitives and text splitters
+
+### Database
+
+- JSON document manifest for local metadata cataloging
+- Recommended production upgrade: PostgreSQL for document metadata, users, audit logs, and conversations
+
+### Vector Database
+
+- ChromaDB persistent local vector store
+
+### GenAI Frameworks
+
+- LangChain Core
+- LangChain Text Splitters
+- Custom RAG orchestration service
+
+### LLM Providers
+
+- Ollama local LLM runtime
+- Default chat model: `llama3`
+- Default embedding model: `nomic-embed-text`
+
+### Authentication
+
+- Optional backend API key through `X-API-Key`
+- Recommended production upgrade: OAuth/OIDC provider such as Auth0, Clerk, Cognito, or Azure AD
+
+### Storage
+
+- Local filesystem uploads in `uploads/`
+- Local Chroma persistence in `db/`
+- Recommended production upgrade: object storage such as S3, Azure Blob Storage, or GCS
+
+### Deployment
+
+- Dockerfile per app
+- Root `docker-compose.yml`
+- Suitable targets: Render, Railway, Fly.io, AWS ECS, Azure Container Apps, or Kubernetes
+
+### Monitoring & Observability
+
+- Request IDs through `X-Request-ID`
+- Structured request logging middleware
+- Health endpoint at `/api/health`
+- Recommended production upgrade: OpenTelemetry, Prometheus/Grafana, Sentry, and centralized logs
+
+## Project Architecture
+
+### Backend
+
+The backend follows a layered FastAPI architecture:
+
+- `backend/main.py` creates the FastAPI app, middleware, CORS, security headers, exception handling, and router registration.
+- `backend/app/core/` contains settings, logging, and API-key security.
+- `backend/app/api/` composes API routes under `/api`.
+- `backend/app/api/routes/` contains health, chat, document, and legacy compatibility endpoints.
+- `backend/app/schemas/` contains Pydantic request and response contracts.
+- `backend/app/services/` contains the RAG pipeline, document ingestion, retrieval, embeddings, Ollama client, vector store access, prompt building, and session memory.
+- `backend/app/storage/` contains local document manifest persistence.
+- `backend/tests/` contains API contract tests.
+
+### Frontend
+
+The frontend follows a Next.js feature-first architecture:
+
+- `frontend/src/app/` contains route entrypoints and global app providers.
+- `frontend/src/features/chat/` contains chat-specific components, hooks, services, state, and types.
+- `frontend/src/shared/components/ui/` contains reusable UI primitives.
+- `frontend/src/shared/components/common/` contains shared app-level components.
+- `frontend/src/shared/lib/` contains utility and API helper code.
+- `frontend/src/shared/config/` contains frontend constants and endpoint definitions.
+- `frontend/src/shared/services/` contains shared service clients.
+- `frontend/src/shared/hooks/` contains reusable hooks.
+- `frontend/src/shared/types/` contains shared type declarations.
+
+## API Surface
+
+- `GET /api/health`
+- `GET /api/documents`
+- `POST /api/documents/upload`
+- `POST /api/chat`
+- `POST /api/chat/stream`
+
+Legacy compatibility endpoints remain available:
+
+- `POST /chat`
+- `POST /upload-pdf`
+
+## Docker
 
 ```powershell
 copy .env.example .env
 docker compose up --build
 ```
 
-Then open `http://localhost:3000`.
+For Docker on Windows, the backend defaults to host Ollama at `http://host.docker.internal:11434`.
 
-## Requirements
+## Verification
 
-Backend dependencies are listed in `requirements.txt` and include:
+Backend:
 
-- `fastapi`
-- `uvicorn`
-- `ollama`
-- `langchain-community`
-- `langchain-text-splitters`
-- `chromadb`
-- `python-multipart`
-- `pypdf`
+```powershell
+cd backend
+..\venv\Scripts\python.exe -m unittest discover -s tests
+```
 
-Frontend dependencies are defined in `frontend/package.json` and include:
+Frontend:
 
-- `next`
-- `react`
-- `react-dom`
-- `axios`
-- `tailwindcss`
-- `typescript`
-- `zustand`
-- `react-markdown`
-- `react-syntax-highlighter`
-- `framer-motion`
+```powershell
+cd frontend
+npm run typecheck
+npm run build
+```
 
-## Environment variables
+## Production-Ready Structure
 
-Backend environment variables are stored in `.env` and configured from `.env.example`.
+```text
+rag-project/
+  backend/
+    app/
+      api/
+        routes/
+      core/
+      schemas/
+      services/
+      storage/
+    tests/
+    .env.example
+    Dockerfile
+    main.py
+    pytest.ini
+    requirements.txt
+  frontend/
+    src/
+      app/
+      features/
+        chat/
+          components/
+          hooks/
+          services/
+          store/
+          types/
+      shared/
+        components/
+          common/
+          ui/
+        config/
+        hooks/
+        lib/
+        services/
+        types/
+    .env.example
+    Dockerfile
+    package.json
+    tsconfig.json
+  db/
+  docs/
+  uploads/
+  docker-compose.yml
+  README.md
+```
 
-Important backend settings:
+## Production Notes
 
-- `OLLAMA_BASE_URL` - Ollama server URL, default `http://localhost:11434`
-- `OLLAMA_LLM_MODEL` - model name for chat, default `llama3`
-- `OLLAMA_EMBEDDING_MODEL` - embedding model, default `nomic-embed-text`
-- `CHROMA_DB_DIR` - path for ChromaDB files, default `db`
-- `UPLOAD_DIR` - upload directory, default `uploads`
-- `DOCUMENT_MANIFEST_PATH` - manifest file path, default `db/documents.json`
-- `RAG_RETRIEVAL_K` - number of chunks returned in search
-- `CHAT_MEMORY_WINDOW_MESSAGES` - number of chat messages stored in session memory
-
-Frontend environment variables are stored in `frontend/.env.local` and configured from `frontend/.env.example`.
-
-Important frontend setting:
-
-- `NEXT_PUBLIC_API_BASE_URL` - backend API base URL, default `http://127.0.0.1:8000`
-
-## Usage
-
-- Upload PDF documents via the frontend interface.
-- Chat with the backend using the uploaded documents as context.
-- The backend stores embeddings in `db/` and uploaded files in `uploads/`.
-
-## Notes
-
-- Do not commit runtime data or local files to GitHub.
-- Use `.env.example` files as templates only.
-- If you need to reset data, remove `db/` and `uploads/` locally.
-
-See `docs/ARCHITECTURE.md` and `docs/DEPLOYMENT.md` for more details.
-
+- Set `ENVIRONMENT=production` to disable FastAPI interactive docs.
+- Set exact `CORS_ORIGINS` for deployed frontend domains.
+- Persist `db/` and `uploads/` on durable disk.
+- Keep Ollama close to the backend for lower latency.
+- Put the backend behind HTTPS and real authentication before public exposure.
+- Move session memory to Redis before horizontal scaling.
+- Move metadata from the JSON manifest to PostgreSQL for multi-user production deployments.
