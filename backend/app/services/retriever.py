@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import hashlib
 import logging
 import re
 from dataclasses import dataclass
@@ -24,6 +25,18 @@ def _excerpt(content: str, limit: int = 420) -> str:
     if len(compact) <= limit:
         return compact
     return f"{compact[: limit - 1].rstrip()}..."
+
+
+def _display_name(raw_name: object) -> str:
+    name = str(raw_name or "").replace("\\", "/").rsplit("/", 1)[-1].strip()
+    return name or "Uploaded document"
+
+
+def _fallback_chunk_id(metadata: dict[str, object], content: str) -> str:
+    source = _display_name(metadata.get("document_name") or metadata.get("source"))
+    page = metadata.get("page_number") or metadata.get("page") or "unknown"
+    digest = hashlib.sha256(content.encode("utf-8", errors="ignore")).hexdigest()[:16]
+    return f"legacy:{source}:{page}:{digest}"
 
 
 class RetrieverService:
@@ -79,13 +92,13 @@ class RetrieverService:
 
 def to_source_citation(chunk: RetrievedChunk) -> SourceCitation:
     metadata = chunk.document.metadata or {}
+    document_name = _display_name(metadata.get("document_name") or metadata.get("source"))
     return SourceCitation(
-        chunk_id=str(metadata.get("chunk_id") or ""),
+        chunk_id=str(metadata.get("chunk_id") or _fallback_chunk_id(metadata, chunk.document.page_content)),
         document_id=str(metadata.get("document_id") or "legacy-document"),
-        document_name=str(metadata.get("document_name") or metadata.get("source") or "Uploaded document"),
+        document_name=document_name,
         page_number=metadata.get("page_number"),
         chunk_index=metadata.get("chunk_index"),
         score=round(float(chunk.score), 4) if chunk.score is not None else None,
         excerpt=_excerpt(chunk.document.page_content),
     )
-

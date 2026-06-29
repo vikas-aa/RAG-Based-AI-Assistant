@@ -1,6 +1,6 @@
 'use client';
 
-import { create } from 'zustand';
+import { createWithEqualityFn } from 'zustand/traditional';
 import { persist } from 'zustand/middleware';
 import { ChatMessage, ChatSession } from '@/features/chat/types/chat.types';
 import { DocumentSummary } from '@/features/chat/types/document.types';
@@ -61,7 +61,7 @@ function sortDocuments(documents: DocumentSummary[]) {
 
 const initialSession = createSessionRecord();
 
-export const useChatStore = create<ChatState>()(
+export const useChatStore = createWithEqualityFn<ChatState>()(
   persist(
     (set, get) => ({
       sessions: [initialSession],

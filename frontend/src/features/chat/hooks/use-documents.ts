@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from 'react';
 import toast from 'react-hot-toast';
 import { getDocuments } from '@/features/chat/services/document.service';
 import { useChatStore } from '@/features/chat/store/chat-store';
+import { getApiErrorMessage } from '@/shared/lib/api-error';
 
 export function useDocuments() {
   const [isLoading, setIsLoading] = useState(false);
@@ -18,8 +19,9 @@ export function useDocuments() {
       const response = await getDocuments();
       setDocuments(response.documents);
     } catch (error) {
-      setError('Could not load indexed documents.');
-      toast.error('Could not load indexed documents.');
+      const message = getApiErrorMessage(error, 'Could not load indexed documents.');
+      setError(message);
+      toast.error(message);
     } finally {
       setIsLoading(false);
     }

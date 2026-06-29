@@ -14,6 +14,7 @@ from pypdf import PdfReader
 
 from app.core.config import Settings, get_settings
 from app.schemas.documents import DocumentListResponse, DocumentSummary, UploadResponse
+from app.services.conversation_service import ConversationService
 from app.services.vector_store import add_documents_to_vector_store
 from app.storage.document_manifest import DocumentManifest
 
@@ -54,6 +55,7 @@ def split_pdf_file(
     pdf_path: Path,
     *,
     document_id: str,
+    conversation_id: str,
     original_filename: str,
     uploaded_at: str,
     settings: Settings | None = None,
@@ -79,6 +81,7 @@ def split_pdf_file(
             {
                 "chunk_id": _chunk_id(document_id, index, chunk.page_content),
                 "document_id": document_id,
+                "conversation_id": conversation_id,
                 "document_name": original_filename,
                 "source": original_filename,
                 "file_path": str(pdf_path),
@@ -93,9 +96,15 @@ def split_pdf_file(
 
 
 class DocumentService:
-    def __init__(self, settings: Settings | None = None, manifest: DocumentManifest | None = None) -> None:
+    def __init__(
+        self,
+        settings: Settings | None = None,
+        manifest: DocumentManifest | None = None,
+        conversation_service: ConversationService | None = None,
+    ) -> None:
         self.settings = settings or get_settings()
         self.manifest = manifest or DocumentManifest(self.settings.document_manifest_path)
+        self.conversations = conversation_service or ConversationService(self.settings, self.manifest)
 
     async def ingest_upload(self, file: UploadFile) -> UploadResponse:
         original_filename = Path(file.filename or "document.pdf").name
@@ -104,6 +113,7 @@ class DocumentService:
 
         max_bytes = self.settings.max_upload_mb * 1024 * 1024
         document_id = uuid.uuid4().hex
+        conversation_id = self.conversations.create_session_id()
         stored_filename = f"{document_id}_{_safe_filename(original_filename)}"
         file_path = self.settings.upload_dir / stored_filename
         temp_path = self.settings.upload_dir / f".{stored_filename}.tmp"
@@ -132,6 +142,7 @@ class DocumentService:
                 split_pdf_file,
                 file_path,
                 document_id=document_id,
+                conversation_id=conversation_id,
                 original_filename=original_filename,
                 uploaded_at=uploaded_at,
                 settings=self.settings,
@@ -153,13 +164,16 @@ class DocumentService:
             pages=page_count,
             size_bytes=size_bytes,
             uploaded_at=uploaded_at,
+            conversation_id=conversation_id,
         )
         self.manifest.upsert_document(self._summary_to_dict(summary))
+        self.conversations.create_document_conversation(session_id=conversation_id, document=summary)
 
         return UploadResponse(
             message="PDF uploaded and prepared successfully.",
             document=summary,
             chunks=len(chunks),
+            session_id=conversation_id,
         )
 
     def list_documents(self) -> DocumentListResponse:

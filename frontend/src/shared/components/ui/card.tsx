@@ -1,8 +1,0 @@
-'use client';
-
-import * as React from 'react';
-import { cn } from '@/shared/lib/utils';
-
-export function Card({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) {
-  return <div className={cn('rounded-lg border border-zinc-200 bg-white p-6 shadow-sm dark:border-white/10 dark:bg-zinc-950', className)} {...props} />;
-}

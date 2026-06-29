@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from typing import Literal
+
 from pydantic import BaseModel, Field
 
 
@@ -11,6 +13,7 @@ class DocumentSummary(BaseModel):
     pages: int
     size_bytes: int
     uploaded_at: str
+    conversation_id: str | None = None
 
 
 class DocumentListResponse(BaseModel):
@@ -21,4 +24,5 @@ class UploadResponse(BaseModel):
     message: str
     document: DocumentSummary
     chunks: int
-
+    session_id: str
+    conversation_type: Literal["document"] = "document"

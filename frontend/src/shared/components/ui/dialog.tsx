@@ -1,6 +1,6 @@
 'use client';
 
-import { AnimatePresence, motion } from 'framer-motion';
+import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { useEffect } from 'react';
 import { cn } from '@/shared/lib/utils';
 
@@ -11,6 +11,8 @@ interface DialogProps {
 }
 
 export function Dialog({ open, onOpenChange, children }: DialogProps) {
+  const reduceMotion = useReducedMotion();
+
   useEffect(() => {
     if (!open) return;
     const handleKeyDown = (event: KeyboardEvent) => {
@@ -24,10 +26,11 @@ export function Dialog({ open, onOpenChange, children }: DialogProps) {
     <AnimatePresence>
       {open ? (
         <motion.div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/80 p-4 backdrop-blur-xl"
-          initial={{ opacity: 0 }}
+          className="fixed inset-0 z-50 flex items-center justify-center bg-zinc-950/65 p-4 backdrop-blur-sm"
+          initial={reduceMotion ? false : { opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
+          transition={reduceMotion ? { duration: 0 } : { duration: 0.18 }}
           onClick={() => onOpenChange(false)}
           role="presentation"
         >
@@ -39,13 +42,15 @@ export function Dialog({ open, onOpenChange, children }: DialogProps) {
 }
 
 export function DialogContent({ className, children }: { className?: string; children: React.ReactNode }) {
+  const reduceMotion = useReducedMotion();
+
   return (
     <motion.div
       className={cn('relative w-full rounded-lg p-6 shadow-2xl', className)}
-      initial={{ opacity: 0, scale: 0.96, y: 10 }}
+      initial={reduceMotion ? false : { opacity: 0, scale: 0.96, y: 10 }}
       animate={{ opacity: 1, scale: 1, y: 0 }}
       exit={{ opacity: 0, scale: 0.96, y: 10 }}
-      transition={{ duration: 0.2 }}
+      transition={reduceMotion ? { duration: 0 } : { duration: 0.2 }}
       onClick={(event) => event.stopPropagation()}
       role="dialog"
       aria-modal="true"

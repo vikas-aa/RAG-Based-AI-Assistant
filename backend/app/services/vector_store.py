@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from functools import lru_cache
-from typing import Iterable
+from typing import Any, Iterable
 import math
 import warnings
 import uuid
@@ -78,8 +78,14 @@ class ChromaVectorStore:
             embeddings=self.embedding_function.embed_documents(texts),
         )
 
-    def similarity_search_with_relevance_scores(self, query: str, *, k: int) -> list[tuple[Document, float | None]]:
-        raw = self._query(query, n_results=k, include=["documents", "metadatas", "distances"])
+    def similarity_search_with_relevance_scores(
+        self,
+        query: str,
+        *,
+        k: int,
+        where: dict[str, Any] | None = None,
+    ) -> list[tuple[Document, float | None]]:
+        raw = self._query(query, n_results=k, include=["documents", "metadatas", "distances"], where=where)
         documents = raw.get("documents", [[]])[0]
         metadatas = raw.get("metadatas", [[]])[0]
         distances = raw.get("distances", [[]])[0]
@@ -88,16 +94,26 @@ class ChromaVectorStore:
             for content, metadata, distance in zip(documents, metadatas, distances)
         ]
 
-    def similarity_search(self, query: str, *, k: int) -> list[Document]:
-        return [document for document, _ in self.similarity_search_with_relevance_scores(query, k=k)]
+    def similarity_search(self, query: str, *, k: int, where: dict[str, Any] | None = None) -> list[Document]:
+        return [document for document, _ in self.similarity_search_with_relevance_scores(query, k=k, where=where)]
 
-    def max_marginal_relevance_search(self, query: str, *, k: int, fetch_k: int) -> list[Document]:
+    def max_marginal_relevance_search(
+        self,
+        query: str,
+        *,
+        k: int,
+        fetch_k: int,
+        where: dict[str, Any] | None = None,
+    ) -> list[Document]:
         query_embedding = self.embedding_function.embed_query(query)
-        raw = self.collection.query(
-            query_embeddings=[query_embedding],
-            n_results=max(fetch_k, k),
-            include=["documents", "metadatas", "distances", "embeddings"],
-        )
+        query_kwargs: dict[str, Any] = {
+            "query_embeddings": [query_embedding],
+            "n_results": max(fetch_k, k),
+            "include": ["documents", "metadatas", "distances", "embeddings"],
+        }
+        if where:
+            query_kwargs["where"] = where
+        raw = self.collection.query(**query_kwargs)
         documents = raw.get("documents", [[]])[0]
         metadatas = raw.get("metadatas", [[]])[0]
         embeddings = raw.get("embeddings", [[]])[0]
@@ -125,12 +141,22 @@ class ChromaVectorStore:
 
         return [_as_document(documents[index], metadatas[index]) for index in selected_indices]
 
-    def _query(self, query: str, *, n_results: int, include: list[str]) -> dict[str, object]:
-        return self.collection.query(
-            query_embeddings=[self.embedding_function.embed_query(query)],
-            n_results=n_results,
-            include=include,
-        )
+    def _query(
+        self,
+        query: str,
+        *,
+        n_results: int,
+        include: list[str],
+        where: dict[str, Any] | None = None,
+    ) -> dict[str, object]:
+        query_kwargs: dict[str, Any] = {
+            "query_embeddings": [self.embedding_function.embed_query(query)],
+            "n_results": n_results,
+            "include": include,
+        }
+        if where:
+            query_kwargs["where"] = where
+        return self.collection.query(**query_kwargs)
 
 
 @lru_cache(maxsize=1)
