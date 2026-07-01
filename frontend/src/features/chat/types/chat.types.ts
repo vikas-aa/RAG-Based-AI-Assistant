@@ -32,6 +32,7 @@ export interface ChatSession {
 export interface ChatRequest {
   message: string;
   session_id?: string;
+  document_ids?: string[];
 }
 
 export interface ChatResponse {
@@ -39,6 +40,8 @@ export interface ChatResponse {
   session_id: string;
   sources: SourceCitation[];
   model: string;
+  conversation_type?: 'standard' | 'document';
+  document_ids?: string[];
 }
 
 export interface StreamEvent {
@@ -47,4 +50,6 @@ export interface StreamEvent {
   content?: string | null;
   response?: string | null;
   sources?: SourceCitation[];
+  conversation_type?: 'standard' | 'document' | null;
+  document_ids?: string[];
 }

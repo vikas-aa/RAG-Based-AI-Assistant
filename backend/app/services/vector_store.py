@@ -1,15 +1,16 @@
 from __future__ import annotations
 
-from functools import lru_cache
 from typing import Any, Iterable
 import math
 import warnings
 import uuid
+from pathlib import Path
 
 from langchain_core.documents import Document
 
 from app.core.config import Settings, get_settings
 from app.services.embeddings import get_embedding_function
+from app.services.temp_sessions import TempSessionManager
 
 
 def _sanitize_metadata(metadata: dict[str, object]) -> dict[str, str | int | float | bool]:
@@ -46,7 +47,7 @@ def _cosine_similarity(left: list[float], right: list[float]) -> float:
 
 
 class ChromaVectorStore:
-    def __init__(self, settings: Settings) -> None:
+    def __init__(self, settings: Settings, persist_dir: Path | None = None) -> None:
         with warnings.catch_warnings():
             warnings.filterwarnings(
                 "ignore",
@@ -57,7 +58,9 @@ class ChromaVectorStore:
 
         self.settings = settings
         self.embedding_function = get_embedding_function()
-        self.client = chromadb.PersistentClient(path=str(settings.chroma_db_dir))
+        self.persist_dir = persist_dir or settings.chroma_db_dir
+        self.persist_dir.mkdir(parents=True, exist_ok=True)
+        self.client = chromadb.PersistentClient(path=str(self.persist_dir))
         self.collection = self.client.get_or_create_collection(
             name=settings.chroma_collection_name,
             metadata={"hnsw:space": "cosine"},
@@ -159,11 +162,20 @@ class ChromaVectorStore:
         return self.collection.query(**query_kwargs)
 
 
-@lru_cache(maxsize=1)
-def get_vector_store() -> ChromaVectorStore:
-    return ChromaVectorStore(get_settings())
+def get_vector_store(*, session_id: str | None = None, settings: Settings | None = None) -> ChromaVectorStore:
+    active_settings = settings or get_settings()
+    persist_dir = None
+    if session_id:
+        persist_dir = TempSessionManager(active_settings).ensure_session(session_id).index
+    return ChromaVectorStore(active_settings, persist_dir=persist_dir)
 
 
-def add_documents_to_vector_store(documents: list[Document], ids: Iterable[str] | None = None) -> None:
-    vector_store = get_vector_store()
+def add_documents_to_vector_store(
+    documents: list[Document],
+    ids: Iterable[str] | None = None,
+    *,
+    session_id: str | None = None,
+    settings: Settings | None = None,
+) -> None:
+    vector_store = get_vector_store(session_id=session_id, settings=settings)
     vector_store.add_documents(documents, ids=ids)

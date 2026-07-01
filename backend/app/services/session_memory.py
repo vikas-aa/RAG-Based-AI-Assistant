@@ -7,6 +7,7 @@ from datetime import datetime, timedelta, timezone
 from threading import RLock
 
 from app.core.config import Settings, get_settings
+from app.services.temp_sessions import TempSessionManager
 
 
 @dataclass(frozen=True)
@@ -19,6 +20,7 @@ class MemoryMessage:
 class SessionMemory:
     def __init__(self, settings: Settings | None = None) -> None:
         self.settings = settings or get_settings()
+        self.temp_sessions = TempSessionManager(self.settings)
         self._sessions: OrderedDict[str, deque[MemoryMessage]] = OrderedDict()
         self._last_seen: dict[str, datetime] = {}
         self._lock = RLock()
@@ -55,6 +57,7 @@ class SessionMemory:
         while len(self._sessions) > self.settings.max_memory_sessions:
             expired_session_id, _ = self._sessions.popitem(last=False)
             self._last_seen.pop(expired_session_id, None)
+            self.temp_sessions.cleanup_session(expired_session_id)
 
     def _prune_expired(self) -> None:
         expires_before = datetime.now(timezone.utc) - timedelta(minutes=self.settings.session_ttl_minutes)
@@ -64,3 +67,4 @@ class SessionMemory:
         for session_id in expired_session_ids:
             self._sessions.pop(session_id, None)
             self._last_seen.pop(session_id, None)
+            self.temp_sessions.cleanup_session(session_id)

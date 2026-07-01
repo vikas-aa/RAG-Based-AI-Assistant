@@ -5,9 +5,9 @@ import { cn } from '@/shared/lib/utils';
 
 const variants = {
   default:
-    'inline-flex items-center rounded-md border border-zinc-200 bg-zinc-100 px-2 py-0.5 text-xs font-medium text-zinc-700 dark:border-white/10 dark:bg-white/10 dark:text-zinc-300',
+    'inline-flex items-center rounded-md border border-[var(--line)] bg-[var(--control-hover-bg)] px-2 py-0.5 text-xs font-medium text-[var(--muted-fg)]',
   outline:
-    'inline-flex items-center rounded-md border border-cyan-500/30 bg-cyan-50 px-2 py-0.5 text-xs font-medium text-cyan-800 dark:bg-cyan-300/10 dark:text-cyan-200'
+    'inline-flex items-center rounded-md border border-[var(--line-strong)] bg-[var(--button-soft-bg)] px-2 py-0.5 text-xs font-medium text-[var(--button-soft-fg)]'
 };
 
 export type BadgeProps = React.HTMLAttributes<HTMLSpanElement> & {

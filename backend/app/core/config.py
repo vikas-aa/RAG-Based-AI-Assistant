@@ -66,6 +66,7 @@ class Settings:
 
     upload_dir: Path = field(default_factory=lambda: Path(os.getenv("UPLOAD_DIR", str(DEFAULT_STORAGE_ROOT / "uploads"))))
     chroma_db_dir: Path = field(default_factory=lambda: Path(os.getenv("CHROMA_DB_DIR", str(DEFAULT_STORAGE_ROOT / "db"))))
+    temp_session_root: Path = field(default_factory=lambda: Path(os.getenv("TEMP_SESSION_ROOT", str(DEFAULT_STORAGE_ROOT / "temp"))))
     document_manifest_path: Path = field(
         default_factory=lambda: Path(
             os.getenv(
@@ -98,6 +99,7 @@ class Settings:
     def ensure_directories(self) -> None:
         self.upload_dir.mkdir(parents=True, exist_ok=True)
         self.chroma_db_dir.mkdir(parents=True, exist_ok=True)
+        self.temp_session_root.mkdir(parents=True, exist_ok=True)
         self.document_manifest_path.parent.mkdir(parents=True, exist_ok=True)
 
     def validate_runtime(self) -> None:

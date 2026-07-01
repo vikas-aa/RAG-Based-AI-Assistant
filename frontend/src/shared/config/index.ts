@@ -8,14 +8,15 @@ export const API_ENDPOINTS = {
   CHAT: '/api/chat',
   CHAT_STREAM: '/api/chat/stream',
   DOCUMENTS: '/api/documents',
-  UPLOAD_PDF: '/api/documents/upload'
+  UPLOAD_DOCUMENT: '/api/documents/upload',
+  SESSION_CLEANUP: (sessionId: string) => `/api/sessions/${encodeURIComponent(sessionId)}/cleanup`
 };
 
 export const QUICK_PROMPTS = [
-  'Summarize the latest document upload.',
-  'What are the key facts from the PDF?',
-  'Explain this document in simple terms.',
-  'List the most important sections from the PDF.'
+  'Summarize the uploaded document.',
+  'What are the key points from the file?',
+  'Explain this in simple terms.',
+  'Ask a general technology question.'
 ];
 
 export const NAV_ITEMS = [

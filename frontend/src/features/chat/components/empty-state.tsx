@@ -1,61 +1,47 @@
 'use client';
 
-import { motion, useReducedMotion } from 'framer-motion';
-import { FilePlus2, Sparkles } from 'lucide-react';
+import { FileUp, MessageCircle } from 'lucide-react';
 import { QUICK_PROMPTS } from '@/shared/config';
 import { useChat } from '@/features/chat/hooks/use-chat';
 import { useChatStore } from '@/features/chat/store/chat-store';
 import { Button } from '@/shared/components/ui/button';
-import { fadeUp, springTransition, staggerContainer } from '@/shared/lib/motion';
 
 export function EmptyState() {
   const setUploadOpen = useChatStore((state) => state.setUploadOpen);
   const { sendMessage, isSending } = useChat();
-  const reduceMotion = useReducedMotion();
 
   return (
-    <motion.div
-      className="mx-auto flex w-full max-w-3xl flex-1 flex-col justify-center px-2 py-8 sm:px-4 sm:py-10"
-      variants={staggerContainer}
-      initial={reduceMotion ? false : 'hidden'}
-      animate="visible"
-    >
-      <motion.div
-        variants={fadeUp}
-        transition={reduceMotion ? { duration: 0 } : springTransition}
-        className="premium-sheen mb-5 inline-flex h-12 w-12 items-center justify-center rounded-lg bg-cyan-50 text-cyan-700 dark:bg-cyan-300/10 dark:text-cyan-200"
-      >
-        <Sparkles className="h-5 w-5" />
-      </motion.div>
-      <motion.h2
-        variants={fadeUp}
-        transition={reduceMotion ? { duration: 0 } : springTransition}
-        className="text-balance text-2xl font-semibold tracking-tight text-zinc-950 dark:text-white sm:text-3xl"
-      >
-        Start a grounded conversation
-      </motion.h2>
-      <motion.div variants={fadeUp} transition={reduceMotion ? { duration: 0 } : springTransition} className="mt-5 flex flex-wrap gap-3">
-        <Button variant="secondary" className="gap-2" onClick={() => setUploadOpen(true)}>
-          <FilePlus2 className="h-4 w-4" />
-          Upload PDF
+    <div className="mx-auto flex min-h-full w-full max-w-3xl flex-col justify-center px-3 py-10">
+      <div className="mx-auto flex max-w-2xl flex-col items-center text-center">
+        <div className="mb-5 flex h-14 w-14 items-center justify-center rounded-2xl bg-[var(--button-bg)] text-[var(--button-fg)] shadow-[0_16px_44px_rgba(15,23,42,0.14)]">
+          <MessageCircle className="h-5 w-5" />
+        </div>
+        <h1 className="app-text text-3xl font-semibold tracking-normal sm:text-4xl">Hello</h1>
+        <p className="app-muted mt-3 text-base leading-7">Upload your document or ask me anything.</p>
+        <div className="app-muted mt-5 flex flex-wrap items-center justify-center gap-2 text-sm font-medium">
+          <span className="rounded-full border border-[var(--line)] bg-[var(--control-bg)] px-2.5 py-1">PDF</span>
+          <span className="rounded-full border border-[var(--line)] bg-[var(--control-bg)] px-2.5 py-1">DOCX</span>
+          <span className="rounded-full border border-[var(--line)] bg-[var(--control-bg)] px-2.5 py-1">TXT</span>
+        </div>
+        <Button className="mt-7 gap-2 rounded-full px-5" onClick={() => setUploadOpen(true)}>
+          <FileUp className="h-4 w-4" />
+          Upload document
         </Button>
-      </motion.div>
-      <motion.div variants={staggerContainer} className="mt-7 grid gap-2 sm:grid-cols-2">
+      </div>
+
+      <div className="mt-10 grid gap-2 sm:grid-cols-2">
         {QUICK_PROMPTS.map((prompt) => (
-          <motion.button
+          <button
             key={prompt}
             type="button"
             disabled={isSending}
             onClick={() => sendMessage(prompt)}
-            variants={fadeUp}
-            transition={reduceMotion ? { duration: 0 } : springTransition}
-            whileHover={reduceMotion ? undefined : { y: -3 }}
-            className="premium-card min-h-20 rounded-lg p-4 text-left text-sm leading-6 text-zinc-700 transition duration-200 hover:border-cyan-400/50 hover:text-zinc-950 disabled:cursor-not-allowed disabled:opacity-60 dark:text-zinc-300 dark:hover:text-white"
+            className="prompt-card rounded-2xl px-4 py-3 text-left text-sm leading-6 transition disabled:cursor-not-allowed disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--app-bg)]"
           >
             {prompt}
-          </motion.button>
+          </button>
         ))}
-      </motion.div>
-    </motion.div>
+      </div>
+    </div>
   );
 }

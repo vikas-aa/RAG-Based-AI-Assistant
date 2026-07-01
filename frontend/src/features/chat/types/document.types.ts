@@ -6,6 +6,8 @@ export interface DocumentSummary {
   pages: number;
   size_bytes: number;
   uploaded_at: string;
+  conversation_id?: string | null;
+  session_id?: string | null;
 }
 
 export interface DocumentListResponse {
@@ -16,5 +18,6 @@ export interface UploadResponse {
   message: string;
   document: DocumentSummary;
   chunks: number;
+  session_id: string;
+  conversation_type?: 'document';
 }
-

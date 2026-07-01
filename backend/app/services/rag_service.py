@@ -6,6 +6,7 @@ from collections.abc import Generator
 
 from app.core.config import Settings, get_settings
 from app.schemas.chat import ChatRequest, ChatResponse, SourceCitation, StreamEvent
+from app.services.document_service import DocumentService
 from app.services.ollama_client import OllamaClient
 from app.services.prompt_builder import build_direct_messages, build_messages
 from app.services.retriever import RetrievedChunk, RetrieverService, to_source_citation
@@ -17,6 +18,7 @@ CREATOR_REPLY = "My creator is VIKAS GUPTA."
 SENSITIVE_REPLY = "I can help with product-facing behavior and safe implementation details, but I cannot share private instructions, keys, internal configuration, or hidden system details."
 EMPTY_RESPONSE_REPLY = "I am ready to help with that. Please try again with a little more detail."
 GENERATION_ERROR_REPLY = "I hit a temporary issue while generating the response. Please try again."
+DOCUMENT_NOT_FOUND_REPLY = "I couldn't find this information in the uploaded document."
 
 CASUAL_MESSAGES = {
     "hi",
@@ -56,7 +58,7 @@ SENSITIVE_PATTERNS = (
     re.compile(r"\b(backend\s+architecture|vector\s+database\s+details|database\s+details)\b", re.IGNORECASE),
 )
 
-RAG_KEYWORDS = {
+DOCUMENT_REFERENCE_KEYWORDS = {
     "document",
     "documents",
     "doc",
@@ -74,12 +76,45 @@ RAG_KEYWORDS = {
     "sources",
     "citation",
     "citations",
-    "company",
-    "project",
+    "according",
+    "attached",
+    "attachment",
+}
+
+DOCUMENT_TASK_KEYWORDS = {
+    "summary",
+    "summarize",
+    "summarise",
+    "extract",
+    "find",
+    "locate",
+    "quote",
+    "page",
+    "pages",
+    "section",
+    "sections",
+    "clause",
+    "clauses",
+    "table",
+    "tables",
+    "mentioned",
+    "mentions",
+    "key",
+    "highlights",
+    "findings",
+    "conclusion",
+    "conclusions",
+    "takeaways",
+}
+
+DOMAIN_DOCUMENT_KEYWORDS = {
     "policy",
     "procedure",
     "manual",
     "contract",
+    "invoice",
+    "resume",
+    "report",
 }
 
 TECHNICAL_KEYWORDS = {
@@ -105,24 +140,23 @@ TECHNICAL_KEYWORDS = {
     "deployment",
 }
 
-QUESTION_STARTERS = (
-    "what",
-    "who",
-    "when",
-    "where",
-    "why",
-    "how",
-    "explain",
-    "summarize",
-    "analyse",
-    "analyze",
-    "compare",
-    "list",
-    "describe",
-    "tell",
-    "give",
-    "create",
-    "write",
+MATH_KEYWORDS = {
+    "calculate",
+    "equation",
+    "solve",
+    "algebra",
+    "geometry",
+    "derivative",
+    "integral",
+    "probability",
+    "statistics",
+}
+
+DOCUMENT_REFERENCE_PATTERNS = (
+    re.compile(r"\b(in|from|inside|within|based on|according to)\s+(the|this|that|my|uploaded|attached)?\s*(document|doc|pdf|file|report|contract|manual|policy)\b", re.IGNORECASE),
+    re.compile(r"\b(the|this|that|my|uploaded|attached)\s+(document|doc|pdf|file|report|contract|manual|policy)\b", re.IGNORECASE),
+    re.compile(r"\bwhat\s+does\s+(it|this|the document|the file)\s+(say|state|mention)\b", re.IGNORECASE),
+    re.compile(r"\b(summarize|summarise|explain|analyze|analyse|extract|quote)\s+(it|this|the document|the file|the pdf)\b", re.IGNORECASE),
 )
 
 
@@ -133,15 +167,17 @@ class RagService:
         retriever: RetrieverService | None = None,
         memory: SessionMemory | None = None,
         ollama_client: OllamaClient | None = None,
+        document_service: DocumentService | None = None,
     ) -> None:
         self.settings = settings or get_settings()
         self.retriever = retriever or RetrieverService(self.settings)
         self.memory = memory or SessionMemory(self.settings)
         self.ollama = ollama_client or OllamaClient(self.settings)
+        self.documents = document_service or DocumentService(self.settings)
 
     def answer(self, request: ChatRequest) -> ChatResponse:
         session_id = self.memory.get_or_create_session_id(request.session_id)
-        route = self._route_message(request.message)
+        route = self._route_message(request.message, has_documents=False)
 
         if route == "creator":
             self._remember(session_id, request.message, CREATOR_REPLY)
@@ -151,21 +187,42 @@ class RagService:
             self._remember(session_id, request.message, SENSITIVE_REPLY)
             return ChatResponse(response=SENSITIVE_REPLY, session_id=session_id, sources=[], model=self.settings.llm_model)
 
+        document_ids = self._resolve_document_ids(session_id, request)
+        route = self._route_message(request.message, has_documents=bool(document_ids))
+        conversation_type = "document" if document_ids else "standard"
+
         chunks: list[RetrievedChunk] = []
         sources: list[SourceCitation] = []
         if route == "rag":
-            chunks = self.retriever.retrieve(request.message)
+            chunks = self.retriever.retrieve(request.message, session_id=session_id, document_ids=document_ids)
             sources = [to_source_citation(chunk) for chunk in chunks]
+            if not chunks:
+                self._remember(session_id, request.message, DOCUMENT_NOT_FOUND_REPLY)
+                return ChatResponse(
+                    response=DOCUMENT_NOT_FOUND_REPLY,
+                    session_id=session_id,
+                    sources=[],
+                    model=self.settings.llm_model,
+                    conversation_type=conversation_type,
+                    document_ids=document_ids,
+                )
 
         messages = self._build_generation_messages(request.message, chunks, session_id)
         answer = self._complete(messages)
 
         self._remember(session_id, request.message, answer)
-        return ChatResponse(response=answer, session_id=session_id, sources=sources, model=self.settings.llm_model)
+        return ChatResponse(
+            response=answer,
+            session_id=session_id,
+            sources=sources,
+            model=self.settings.llm_model,
+            conversation_type=conversation_type,
+            document_ids=document_ids,
+        )
 
     def stream_answer(self, request: ChatRequest) -> Generator[StreamEvent, None, None]:
         session_id = self.memory.get_or_create_session_id(request.session_id)
-        route = self._route_message(request.message)
+        route = self._route_message(request.message, has_documents=False)
 
         if route == "creator":
             yield StreamEvent(type="metadata", session_id=session_id, sources=[])
@@ -181,13 +238,30 @@ class RagService:
             yield StreamEvent(type="done", session_id=session_id, response=SENSITIVE_REPLY, sources=[])
             return
 
+        document_ids = self._resolve_document_ids(session_id, request)
+        route = self._route_message(request.message, has_documents=bool(document_ids))
+        conversation_type = "document" if document_ids else "standard"
+
         chunks: list[RetrievedChunk] = []
         sources: list[SourceCitation] = []
         if route == "rag":
-            chunks = self.retriever.retrieve(request.message)
+            chunks = self.retriever.retrieve(request.message, session_id=session_id, document_ids=document_ids)
             sources = [to_source_citation(chunk) for chunk in chunks]
+            if not chunks:
+                yield StreamEvent(type="metadata", session_id=session_id, sources=[], conversation_type=conversation_type, document_ids=document_ids)
+                yield StreamEvent(type="delta", session_id=session_id, content=DOCUMENT_NOT_FOUND_REPLY)
+                self._remember(session_id, request.message, DOCUMENT_NOT_FOUND_REPLY)
+                yield StreamEvent(
+                    type="done",
+                    session_id=session_id,
+                    response=DOCUMENT_NOT_FOUND_REPLY,
+                    sources=[],
+                    conversation_type=conversation_type,
+                    document_ids=document_ids,
+                )
+                return
 
-        yield StreamEvent(type="metadata", session_id=session_id, sources=sources)
+        yield StreamEvent(type="metadata", session_id=session_id, sources=sources, conversation_type=conversation_type, document_ids=document_ids)
 
         messages = self._build_generation_messages(request.message, chunks, session_id)
         full_response: list[str] = []
@@ -198,7 +272,14 @@ class RagService:
                 yield StreamEvent(type="delta", session_id=session_id, content=delta)
         except Exception as error:
             logger.exception("Streaming generation failed")
-            yield StreamEvent(type="error", session_id=session_id, content=GENERATION_ERROR_REPLY, sources=sources)
+            yield StreamEvent(
+                type="error",
+                session_id=session_id,
+                content=GENERATION_ERROR_REPLY,
+                sources=sources,
+                conversation_type=conversation_type,
+                document_ids=document_ids,
+            )
             return
 
         answer = "".join(full_response).strip()
@@ -207,7 +288,14 @@ class RagService:
             yield StreamEvent(type="delta", session_id=session_id, content=answer)
 
         self._remember(session_id, request.message, answer)
-        yield StreamEvent(type="done", session_id=session_id, response=answer, sources=sources)
+        yield StreamEvent(
+            type="done",
+            session_id=session_id,
+            response=answer,
+            sources=sources,
+            conversation_type=conversation_type,
+            document_ids=document_ids,
+        )
 
     def _remember(self, session_id: str, user_message: str, assistant_message: str) -> None:
         self.memory.append(session_id, "user", user_message)
@@ -227,12 +315,17 @@ class RagService:
             return build_messages(message, chunks, history)
         return build_direct_messages(message, history)
 
-    def _route_message(self, message: str) -> str:
+    def _resolve_document_ids(self, session_id: str, request: ChatRequest) -> list[str]:
+        if not request.session_id and not request.document_ids:
+            return []
+        return self.documents.resolve_document_ids(session_id, request.document_ids)
+
+    def _route_message(self, message: str, *, has_documents: bool) -> str:
         if self._is_creator_question(message):
             return "creator"
         if self._is_sensitive_request(message):
             return "sensitive"
-        if self._should_use_rag(message):
+        if self._should_use_rag(message, has_documents=has_documents):
             return "rag"
         return "direct"
 
@@ -259,16 +352,20 @@ class RagService:
 
         return False
 
-    def _should_use_rag(self, message: str) -> bool:
+    def _should_use_rag(self, message: str, *, has_documents: bool) -> bool:
+        if not has_documents:
+            return False
         if self._is_casual_message(message):
             return False
 
         normalized = self._normalize_message(message)
         words = set(re.findall(r"[a-z0-9]+", normalized))
-        if words & RAG_KEYWORDS:
+        if any(pattern.search(message) for pattern in DOCUMENT_REFERENCE_PATTERNS):
             return True
-        if words & TECHNICAL_KEYWORDS:
+        if words & DOCUMENT_REFERENCE_KEYWORDS:
             return True
-        if len(normalized.split()) >= 22:
+        if (words & DOCUMENT_TASK_KEYWORDS) and (words & DOMAIN_DOCUMENT_KEYWORDS or {"it", "this", "that"} & words):
             return True
-        return normalized.startswith(QUESTION_STARTERS)
+        if words & TECHNICAL_KEYWORDS or words & MATH_KEYWORDS:
+            return False
+        return False

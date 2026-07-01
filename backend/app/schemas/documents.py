@@ -14,6 +14,7 @@ class DocumentSummary(BaseModel):
     size_bytes: int
     uploaded_at: str
     conversation_id: str | None = None
+    session_id: str | None = None
 
 
 class DocumentListResponse(BaseModel):

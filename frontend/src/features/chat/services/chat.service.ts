@@ -67,12 +67,20 @@ export async function streamChat(request: ChatRequest, callbacks: StreamChatCall
 
   if (!response.body) {
     const fallback = await postChat(request);
-    callbacks.onMetadata?.({ type: 'metadata', session_id: fallback.session_id, sources: fallback.sources });
+    callbacks.onMetadata?.({
+      type: 'metadata',
+      session_id: fallback.session_id,
+      sources: fallback.sources,
+      conversation_type: fallback.conversation_type,
+      document_ids: fallback.document_ids
+    });
     callbacks.onDone?.({
       type: 'done',
       session_id: fallback.session_id,
       response: fallback.response,
-      sources: fallback.sources
+      sources: fallback.sources,
+      conversation_type: fallback.conversation_type,
+      document_ids: fallback.document_ids
     });
     return;
   }
@@ -100,4 +108,14 @@ export async function streamChat(request: ChatRequest, callbacks: StreamChatCall
     const event = parseEvent(buffer);
     if (event) handleEvent(event, callbacks);
   }
+}
+
+export async function cleanupSession(sessionId: string, keepalive = false) {
+  if (!sessionId) return;
+  await fetch(`${API_BASE_URL}${API_ENDPOINTS.SESSION_CLEANUP(sessionId)}`, {
+    method: 'POST',
+    headers: getHeaders(),
+    body: '{}',
+    keepalive
+  });
 }

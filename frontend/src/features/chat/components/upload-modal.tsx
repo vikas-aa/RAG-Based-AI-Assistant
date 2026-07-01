@@ -39,16 +39,17 @@ export function UploadModal() {
       return;
     }
 
-    const isPdf = selectedFile.type === 'application/pdf' || selectedFile.name.toLowerCase().endsWith('.pdf');
-    if (!isPdf) {
+    const extension = selectedFile.name.toLowerCase().split('.').pop();
+    const isSupported = extension === 'pdf' || extension === 'docx' || extension === 'txt';
+    if (!isSupported) {
       setFile(null);
-      setError('Choose a PDF file to continue.');
+      setError('Choose a PDF, DOCX, or TXT file to continue.');
       return;
     }
 
     if (selectedFile.size > MAX_UPLOAD_MB * 1024 * 1024) {
       setFile(null);
-      setError(`PDFs can be up to ${MAX_UPLOAD_MB} MB.`);
+      setError(`Documents can be up to ${MAX_UPLOAD_MB} MB.`);
       return;
     }
 
@@ -66,11 +67,11 @@ export function UploadModal() {
 
   return (
     <Dialog open={isOpen} onOpenChange={handleOpenChange}>
-      <DialogContent className="premium-panel max-w-xl overflow-hidden rounded-xl p-5 sm:p-6">
+      <DialogContent className="max-w-xl overflow-hidden p-5 sm:p-6">
         <div className="flex items-center justify-between gap-4">
           <div>
-            <p className="eyebrow">Upload PDF</p>
-            <h2 className="mt-2 text-xl font-semibold text-zinc-950 dark:text-white">Add knowledge from your documents</h2>
+            <p className="app-muted text-xs font-semibold uppercase">Upload document</p>
+            <h2 className="app-text mt-2 text-xl font-semibold">Add knowledge for this chat</h2>
           </div>
           <Button
             variant="ghost"
@@ -84,17 +85,17 @@ export function UploadModal() {
         </div>
 
         <div className="mt-6 space-y-5">
-          <label className="premium-muted group flex min-h-[168px] cursor-pointer flex-col items-center justify-center gap-4 rounded-lg border-dashed p-6 text-center text-zinc-500 transition hover:-translate-y-0.5 hover:border-cyan-500 hover:bg-cyan-50/60 dark:text-zinc-400 dark:hover:border-cyan-300/70 dark:hover:bg-cyan-300/10">
-            <span className="flex h-12 w-12 items-center justify-center rounded-lg bg-cyan-100 text-cyan-700 transition group-hover:scale-105 dark:bg-cyan-300/10 dark:text-cyan-300">
+          <label className="upload-dropzone group flex min-h-[168px] cursor-pointer flex-col items-center justify-center gap-4 rounded-2xl p-6 text-center transition">
+            <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[var(--control-bg)] text-[var(--accent)] shadow-sm ring-1 ring-[var(--line)] transition group-hover:scale-105">
               <UploadCloud className="h-6 w-6" />
             </span>
             <div>
-              <p className="text-sm font-semibold text-zinc-950 dark:text-white">Choose a PDF file</p>
-              <p className="mt-1 text-xs text-zinc-500 dark:text-zinc-400">Maximum size: {MAX_UPLOAD_MB} MB</p>
+              <p className="app-text text-sm font-semibold">Choose a document</p>
+              <p className="app-muted mt-1 text-xs">PDF, DOCX, TXT up to {MAX_UPLOAD_MB} MB</p>
             </div>
             <input
               type="file"
-              accept="application/pdf"
+              accept=".pdf,.docx,.txt,application/pdf,text/plain,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
               className="hidden"
               onChange={handleFileChange}
               disabled={isUploading}
@@ -102,7 +103,7 @@ export function UploadModal() {
           </label>
 
           {file ? (
-            <div className="rounded-lg border border-emerald-500/20 bg-emerald-50 p-3 text-sm text-emerald-800 dark:bg-emerald-500/10 dark:text-emerald-200">
+            <div className="rounded-lg border border-emerald-500/25 bg-emerald-50 p-3 text-sm text-emerald-900 dark:bg-emerald-500/[0.12] dark:text-emerald-100">
               <div className="flex items-start gap-3">
                 <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" />
                 <div className="min-w-0">
@@ -114,7 +115,7 @@ export function UploadModal() {
           ) : null}
 
           {error ? (
-            <div className="flex items-center gap-2 rounded-lg border border-rose-500/20 bg-rose-50 p-3 text-sm text-rose-700 dark:bg-rose-500/10 dark:text-rose-200">
+            <div className="flex items-center gap-2 rounded-lg border border-rose-500/25 bg-rose-50 p-3 text-sm text-rose-800 dark:bg-rose-500/[0.12] dark:text-rose-100">
               <AlertCircle className="h-4 w-4" />
               {error}
             </div>
@@ -122,13 +123,13 @@ export function UploadModal() {
 
           {isUploading ? (
             <div className="space-y-2">
-              <div className="h-2 overflow-hidden rounded-full bg-zinc-200 dark:bg-white/10">
+              <div className="h-2 overflow-hidden rounded-full bg-[var(--control-hover-bg)]">
                 <div
                   className="h-full rounded-full bg-[linear-gradient(90deg,#14b8a6,#22d3ee,#fbbf24)] transition-all duration-300"
                   style={{ width: `${progress}%` }}
                 />
               </div>
-              <p className="text-xs text-zinc-500 dark:text-zinc-400">Uploading and indexing... {progress}%</p>
+              <p className="app-muted text-xs">Uploading and indexing... {progress}%</p>
             </div>
           ) : null}
 
@@ -138,7 +139,7 @@ export function UploadModal() {
             </Button>
             <Button onClick={handleUpload} disabled={!file || isUploading} className="gap-2">
               {isUploading ? <Loader2 className="h-4 w-4 animate-spin" /> : <UploadCloud className="h-4 w-4" />}
-              {isUploading ? 'Indexing' : 'Upload PDF'}
+              {isUploading ? 'Indexing' : 'Upload'}
             </Button>
           </div>
         </div>

@@ -5,19 +5,40 @@
 :root {
   color-scheme: light;
   font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
-  --app-bg: #f7f8fb;
+  --app-bg: #f6f7f9;
   --app-fg: #111114;
   --surface: rgba(255, 255, 255, 0.82);
   --surface-strong: rgba(255, 255, 255, 0.94);
   --surface-muted: rgba(244, 246, 249, 0.9);
   --line: rgba(24, 24, 27, 0.1);
   --line-strong: rgba(24, 24, 27, 0.16);
-  --accent: #0f766e;
-  --accent-strong: #0e7490;
-  --accent-soft: rgba(20, 184, 166, 0.12);
-  --warm: #a16207;
+  --muted-fg: #5f6470;
+  --nav-bg: rgba(246, 247, 249, 0.88);
+  --assistant-bg: #ffffff;
+  --assistant-fg: #18181b;
+  --user-bg: #6ee7b7;
+  --user-fg: #052e24;
+  --composer-bg: #ffffff;
+  --composer-fg: #18181b;
+  --composer-placeholder: #6b7280;
+  --card-bg: #ffffff;
+  --card-fg: #18181b;
+  --card-muted: #5f6470;
+  --button-bg: #111114;
+  --button-fg: #ffffff;
+  --button-hover-bg: #27272a;
+  --button-soft-bg: #e8faf4;
+  --button-soft-fg: #065f46;
+  --button-soft-hover-bg: #d1fae5;
+  --control-bg: #ffffff;
+  --control-fg: #18181b;
+  --control-hover-bg: #f4f4f5;
+  --focus-ring: rgba(5, 150, 105, 0.24);
+  --accent: #047857;
+  --accent-strong: #4f46e5;
+  --accent-soft: rgba(16, 185, 129, 0.12);
+  --warm: #b45309;
   --danger: #be123c;
-  --grid-line: rgba(17, 24, 39, 0.055);
   --panel-shadow: 0 18px 60px rgba(15, 23, 42, 0.1), 0 1px 0 rgba(255, 255, 255, 0.7) inset;
   background-color: var(--app-bg);
   color: var(--app-fg);
@@ -25,19 +46,40 @@
 
 .dark {
   color-scheme: dark;
-  --app-bg: #080a0d;
+  --app-bg: #0b0d10;
   --app-fg: #f4f4f5;
   --surface: rgba(20, 22, 27, 0.78);
   --surface-strong: rgba(14, 16, 20, 0.92);
   --surface-muted: rgba(255, 255, 255, 0.055);
   --line: rgba(255, 255, 255, 0.1);
   --line-strong: rgba(255, 255, 255, 0.16);
-  --accent: #67e8f9;
-  --accent-strong: #2dd4bf;
-  --accent-soft: rgba(103, 232, 249, 0.12);
+  --muted-fg: #a1a1aa;
+  --nav-bg: rgba(11, 13, 16, 0.82);
+  --assistant-bg: rgba(255, 255, 255, 0.075);
+  --assistant-fg: #f4f4f5;
+  --user-bg: #a7f3d0;
+  --user-fg: #052e24;
+  --composer-bg: rgba(24, 24, 27, 0.94);
+  --composer-fg: #f4f4f5;
+  --composer-placeholder: #a1a1aa;
+  --card-bg: rgba(255, 255, 255, 0.075);
+  --card-fg: #f4f4f5;
+  --card-muted: #a1a1aa;
+  --button-bg: #a7f3d0;
+  --button-fg: #052e24;
+  --button-hover-bg: #bbf7d0;
+  --button-soft-bg: rgba(110, 231, 183, 0.12);
+  --button-soft-fg: #bbf7d0;
+  --button-soft-hover-bg: rgba(110, 231, 183, 0.18);
+  --control-bg: rgba(255, 255, 255, 0.06);
+  --control-fg: #f4f4f5;
+  --control-hover-bg: rgba(255, 255, 255, 0.1);
+  --focus-ring: rgba(110, 231, 183, 0.26);
+  --accent: #6ee7b7;
+  --accent-strong: #a5b4fc;
+  --accent-soft: rgba(110, 231, 183, 0.12);
   --warm: #fbbf24;
   --danger: #fb7185;
-  --grid-line: rgba(255, 255, 255, 0.045);
   --panel-shadow: 0 24px 90px rgba(0, 0, 0, 0.35), 0 1px 0 rgba(255, 255, 255, 0.08) inset;
 }
 
@@ -49,13 +91,7 @@ html {
 body {
   min-height: 100vh;
   margin: 0;
-  background:
-    linear-gradient(135deg, rgba(20, 184, 166, 0.12), rgba(251, 191, 36, 0.06) 32%, transparent 58%),
-    linear-gradient(180deg, rgba(255, 255, 255, 0.4), transparent 320px),
-    linear-gradient(90deg, var(--grid-line) 1px, transparent 1px),
-    linear-gradient(180deg, var(--grid-line) 1px, transparent 1px),
-    var(--app-bg);
-  background-size: auto, auto, 44px 44px, 44px 44px, auto;
+  background: var(--app-bg);
   color: var(--app-fg);
   text-rendering: optimizeLegibility;
 }
@@ -82,13 +118,210 @@ a {
 
 @layer utilities {
   .bg-app {
-    background:
-      linear-gradient(135deg, rgba(20, 184, 166, 0.12), rgba(251, 191, 36, 0.06) 32%, transparent 58%),
-      linear-gradient(180deg, rgba(255, 255, 255, 0.4), transparent 320px),
-      linear-gradient(90deg, var(--grid-line) 1px, transparent 1px),
-      linear-gradient(180deg, var(--grid-line) 1px, transparent 1px),
-      var(--app-bg);
-    background-size: auto, auto, 44px 44px, 44px 44px, auto;
+    background: var(--app-bg);
+  }
+
+  .app-navbar {
+    border-bottom: 1px solid var(--line);
+    background: var(--nav-bg);
+    backdrop-filter: blur(20px);
+  }
+
+  .brand-mark {
+    background: #67e8f9;
+    color: #111827;
+    box-shadow: 0 10px 30px rgba(8, 145, 178, 0.18);
+  }
+
+  .dark .brand-mark {
+    background: #a7f3d0;
+    color: #052e24;
+    box-shadow: 0 14px 42px rgba(16, 185, 129, 0.16);
+  }
+
+  .app-text {
+    color: var(--app-fg);
+  }
+
+  .app-muted {
+    color: var(--muted-fg);
+  }
+
+  .surface-card {
+    border: 1px solid var(--line);
+    background: var(--card-bg);
+    color: var(--card-fg);
+    box-shadow: 0 12px 34px rgba(15, 23, 42, 0.08);
+  }
+
+  .dark .surface-card {
+    box-shadow: 0 14px 42px rgba(0, 0, 0, 0.24);
+  }
+
+  .prompt-card {
+    border: 1px solid var(--line);
+    background: rgba(255, 255, 255, 0.82);
+    color: #3f3f46;
+    box-shadow: 0 10px 28px rgba(15, 23, 42, 0.07);
+  }
+
+  .prompt-card:hover,
+  .prompt-card:focus-visible {
+    border-color: color-mix(in srgb, var(--accent) 34%, transparent);
+    background: #ffffff;
+    color: #111114;
+    box-shadow: 0 16px 38px rgba(15, 23, 42, 0.11);
+  }
+
+  .dark .prompt-card {
+    background: rgba(255, 255, 255, 0.07);
+    color: #d4d4d8;
+    box-shadow: 0 14px 42px rgba(0, 0, 0, 0.22);
+  }
+
+  .dark .prompt-card:hover,
+  .dark .prompt-card:focus-visible {
+    background: rgba(255, 255, 255, 0.11);
+    color: #ffffff;
+  }
+
+  .btn-primary {
+    background: var(--button-bg);
+    color: var(--button-fg);
+  }
+
+  .btn-primary:hover {
+    background: var(--button-hover-bg);
+  }
+
+  .btn-soft {
+    border: 1px solid color-mix(in srgb, var(--accent) 20%, transparent);
+    background: var(--button-soft-bg);
+    color: var(--button-soft-fg);
+  }
+
+  .btn-soft:hover {
+    background: var(--button-soft-hover-bg);
+  }
+
+  .btn-outline {
+    border: 1px solid var(--line-strong);
+    background: var(--control-bg);
+    color: var(--control-fg);
+  }
+
+  .btn-outline:hover {
+    background: var(--control-hover-bg);
+  }
+
+  .btn-ghost {
+    color: var(--muted-fg);
+  }
+
+  .btn-ghost:hover {
+    background: var(--control-hover-bg);
+    color: var(--app-fg);
+  }
+
+  .nav-pill {
+    border: 1px solid var(--line);
+    background: rgba(255, 255, 255, 0.74);
+    color: #3f3f46;
+  }
+
+  .dark .nav-pill {
+    background: rgba(255, 255, 255, 0.055);
+    color: #d4d4d8;
+  }
+
+  .nav-pill-active {
+    background: #18181b;
+    color: #ffffff;
+    box-shadow: 0 8px 24px rgba(24, 24, 27, 0.12);
+  }
+
+  .dark .nav-pill-active {
+    background: rgba(255, 255, 255, 0.14);
+    color: #ffffff;
+  }
+
+  .chat-bubble {
+    box-shadow: 0 12px 36px rgba(15, 23, 42, 0.08);
+  }
+
+  .chat-bubble-user {
+    background: var(--user-bg);
+    color: var(--user-fg);
+  }
+
+  .chat-bubble-assistant {
+    border: 1px solid var(--line);
+    background: var(--assistant-bg);
+    color: var(--assistant-fg);
+  }
+
+  .chat-composer {
+    background: var(--composer-bg);
+    color: var(--composer-fg);
+    box-shadow: 0 22px 70px rgba(15, 23, 42, 0.16);
+    border: 1px solid var(--line);
+  }
+
+  .dark .chat-composer {
+    box-shadow: 0 22px 70px rgba(0, 0, 0, 0.34);
+  }
+
+  .document-chip {
+    border: 1px solid var(--line);
+    background: rgba(255, 255, 255, 0.86);
+    color: #3f3f46;
+    box-shadow: 0 8px 26px rgba(15, 23, 42, 0.08);
+  }
+
+  .dialog-surface {
+    border: 1px solid var(--line);
+    background: var(--card-bg);
+    color: var(--card-fg);
+    box-shadow: 0 24px 90px rgba(15, 23, 42, 0.22);
+  }
+
+  .dark .dialog-surface {
+    box-shadow: 0 28px 100px rgba(0, 0, 0, 0.52);
+  }
+
+  .upload-dropzone {
+    border: 1px dashed var(--line-strong);
+    background: color-mix(in srgb, var(--card-bg) 82%, var(--app-bg));
+    color: var(--card-muted);
+  }
+
+  .upload-dropzone:hover {
+    border-color: color-mix(in srgb, var(--accent) 56%, transparent);
+    background: var(--button-soft-bg);
+  }
+
+  .input-surface {
+    border: 1px solid var(--line-strong);
+    background: var(--control-bg);
+    color: var(--control-fg);
+  }
+
+  .input-surface::placeholder {
+    color: var(--composer-placeholder);
+  }
+
+  .input-surface:hover {
+    border-color: color-mix(in srgb, var(--muted-fg) 38%, transparent);
+  }
+
+  .input-surface:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 4px var(--focus-ring);
+  }
+
+  .dark .document-chip {
+    background: rgba(255, 255, 255, 0.075);
+    color: #e4e4e7;
   }
 
   .premium-panel {
@@ -205,6 +438,11 @@ a {
   .scrollbar-soft::-webkit-scrollbar-track {
     background: transparent;
   }
+
+  .message-virtualized {
+    content-visibility: auto;
+    contain-intrinsic-size: 120px;
+  }
 }
 
 @keyframes shimmer {
@@ -218,6 +456,22 @@ a {
 .markdown-body h3,
 .markdown-body h4 {
   color: inherit;
+  margin: 1.15rem 0 0.55rem;
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+.markdown-body h1 {
+  font-size: 1.35rem;
+}
+
+.markdown-body h2 {
+  font-size: 1.18rem;
+}
+
+.markdown-body h3,
+.markdown-body h4 {
+  font-size: 1rem;
 }
 
 .markdown-body pre {
@@ -235,7 +489,8 @@ a {
 }
 
 .markdown-body p {
-  margin: 0.65rem 0;
+  margin: 0.7rem 0;
+  color: inherit;
 }
 
 .markdown-body p:first-child {
@@ -254,6 +509,17 @@ a {
 
 .markdown-body li + li {
   margin-top: 0.35rem;
+}
+
+.markdown-body blockquote {
+  margin: 1rem 0;
+  border-left: 3px solid color-mix(in srgb, var(--accent) 70%, transparent);
+  padding-left: 1rem;
+  color: rgb(82 82 91);
+}
+
+.dark .markdown-body blockquote {
+  color: rgb(212 212 216);
 }
 
 @media (prefers-reduced-motion: reduce) {

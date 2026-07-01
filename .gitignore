@@ -24,6 +24,7 @@ frontend/.env.local
 
 db/
 uploads/
+temp/
 
 frontend/.next/
 frontend/node_modules/

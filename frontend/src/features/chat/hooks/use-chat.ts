@@ -24,6 +24,7 @@ export function useChat() {
     const state = useChatStore.getState();
     const activeSessionId = state.activeSessionId;
     const backendSessionId = state.sessions.find((session) => session.id === activeSessionId)?.backendSessionId;
+    const documentIds = state.documents.map((document) => document.document_id);
     const assistantMessageId = createClientId();
 
     const message: ChatMessage = {
@@ -37,7 +38,7 @@ export function useChat() {
     addMessage(activeSessionId, {
       id: assistantMessageId,
       role: 'assistant',
-      content: 'Searching your indexed knowledge...',
+      content: '',
       timestamp: new Date().toISOString(),
       isStreaming: true
     });
@@ -47,7 +48,7 @@ export function useChat() {
 
     try {
       await streamChat(
-        { message: content, session_id: backendSessionId },
+        { message: content, session_id: backendSessionId, document_ids: documentIds },
         {
           onMetadata: (event) => {
             if (event.session_id) setBackendSessionId(activeSessionId, event.session_id);

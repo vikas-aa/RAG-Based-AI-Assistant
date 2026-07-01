@@ -1,7 +1,6 @@
 'use client';
 
 import { createWithEqualityFn } from 'zustand/traditional';
-import { persist } from 'zustand/middleware';
 import { ChatMessage, ChatSession } from '@/features/chat/types/chat.types';
 import { DocumentSummary } from '@/features/chat/types/document.types';
 
@@ -38,6 +37,14 @@ function createId() {
   return `${Date.now()}-${Math.random().toString(16).slice(2)}`;
 }
 
+function createBackendSessionId() {
+  const randomPart =
+    typeof crypto !== 'undefined' && 'getRandomValues' in crypto
+      ? Array.from(crypto.getRandomValues(new Uint32Array(2)), (value) => value.toString(16)).join('')
+      : Math.random().toString(16).slice(2, 14);
+  return `session_${Date.now().toString(36)}_${randomPart}`.slice(0, 64);
+}
+
 function createSessionRecord(): ChatSession {
   const timestamp = new Date().toISOString();
   return {
@@ -45,7 +52,8 @@ function createSessionRecord(): ChatSession {
     title: 'New chat',
     messages: [],
     createdAt: timestamp,
-    updatedAt: timestamp
+    updatedAt: timestamp,
+    backendSessionId: createBackendSessionId()
   };
 }
 
@@ -62,114 +70,112 @@ function sortDocuments(documents: DocumentSummary[]) {
 const initialSession = createSessionRecord();
 
 export const useChatStore = createWithEqualityFn<ChatState>()(
-  persist(
-    (set, get) => ({
-      sessions: [initialSession],
-      activeSessionId: initialSession.id,
-      documents: [],
-      isTyping: false,
-      isUploadOpen: false,
-      theme: 'dark',
-      createSession: () => {
-        const session = createSessionRecord();
-        set((state) => ({
-          sessions: [session, ...state.sessions],
-          activeSessionId: session.id
-        }));
-        return session.id;
-      },
-      setActiveSession: (sessionId) => {
-        if (get().sessions.some((session) => session.id === sessionId)) {
-          set({ activeSessionId: sessionId });
-        }
-      },
-      deleteSession: (sessionId) => {
-        set((state) => {
-          if (state.sessions.length <= 1) {
-            const replacement = createSessionRecord();
-            return { sessions: [replacement], activeSessionId: replacement.id };
-          }
-
-          const sessions = state.sessions.filter((session) => session.id !== sessionId);
-          const activeSessionId = state.activeSessionId === sessionId ? sessions[0].id : state.activeSessionId;
-          return { sessions, activeSessionId };
-        });
-      },
-      addMessage: (sessionId, message) => {
-        set((state) => ({
-          sessions: state.sessions.map((session) => {
-            if (session.id !== sessionId) return session;
-            const isFirstUserMessage = session.messages.length === 0 && message.role === 'user';
-            return {
-              ...session,
-              title: isFirstUserMessage ? titleFromMessage(message.content) : session.title,
-              messages: [...session.messages, message],
-              updatedAt: new Date().toISOString()
-            };
-          }),
-          activeSessionId: sessionId
-        }));
-      },
-      updateMessage: (sessionId, messageId, update) => {
-        set((state) => ({
-          sessions: state.sessions.map((session) => {
-            if (session.id !== sessionId) return session;
-            return {
-              ...session,
-              messages: session.messages.map((message) => {
-                if (message.id !== messageId) return message;
-                return typeof update === 'function' ? update(message) : { ...message, ...update };
-              }),
-              updatedAt: new Date().toISOString()
-            };
-          })
-        }));
-      },
-      setBackendSessionId: (sessionId, backendSessionId) => {
-        set((state) => ({
-          sessions: state.sessions.map((session) => (session.id === sessionId ? { ...session, backendSessionId } : session))
-        }));
-      },
-      resetActiveSession: () => {
-        set((state) => ({
-          sessions: state.sessions.map((session) =>
-            session.id === state.activeSessionId
-              ? { ...session, title: 'New chat', messages: [], backendSessionId: undefined, updatedAt: new Date().toISOString() }
-              : session
-          )
-        }));
-      },
-      resetMessages: () => get().resetActiveSession(),
-      setDocuments: (documents) => set({ documents: sortDocuments(documents) }),
-      upsertDocument: (document) => {
-        set((state) => ({
-          documents: sortDocuments([document, ...state.documents.filter((item) => item.document_id !== document.document_id)])
-        }));
-      },
-      setTyping: (value) => set({ isTyping: value }),
-      setUploadOpen: (value) => set({ isUploadOpen: value }),
-      toggleTheme: () => {
-        const nextTheme = get().theme === 'dark' ? 'light' : 'dark';
-        if (typeof window !== 'undefined') {
-          window.localStorage.setItem('rag-theme', nextTheme);
-        }
-        set({ theme: nextTheme });
-      },
-      restoreTheme: () => {
-        if (typeof window === 'undefined') return;
-        const storedTheme = window.localStorage.getItem('rag-theme');
-        const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
-        const nextTheme = storedTheme === 'light' || storedTheme === 'dark' ? storedTheme : prefersDark ? 'dark' : 'light';
-        set({ theme: nextTheme });
+  (set, get) => ({
+    sessions: [initialSession],
+    activeSessionId: initialSession.id,
+    documents: [],
+    isTyping: false,
+    isUploadOpen: false,
+    theme: 'light',
+    createSession: () => {
+      const session = createSessionRecord();
+      set((state) => ({
+        sessions: [session, ...state.sessions],
+        activeSessionId: session.id,
+        documents: []
+      }));
+      return session.id;
+    },
+    setActiveSession: (sessionId) => {
+      if (get().sessions.some((session) => session.id === sessionId)) {
+        set({ activeSessionId: sessionId, documents: [] });
       }
-    }),
-    {
-      name: 'rag-ai-store',
-      partialize: (state) => ({
-        sessions: state.sessions,
-        activeSessionId: state.activeSessionId,
-        theme: state.theme
-      })
+    },
+    deleteSession: (sessionId) => {
+      set((state) => {
+        if (state.sessions.length <= 1) {
+          const replacement = createSessionRecord();
+          return { sessions: [replacement], activeSessionId: replacement.id, documents: [] };
+        }
+
+        const sessions = state.sessions.filter((session) => session.id !== sessionId);
+        const activeSessionId = state.activeSessionId === sessionId ? sessions[0].id : state.activeSessionId;
+        return { sessions, activeSessionId, documents: [] };
+      });
+    },
+    addMessage: (sessionId, message) => {
+      set((state) => ({
+        sessions: state.sessions.map((session) => {
+          if (session.id !== sessionId) return session;
+          const isFirstUserMessage = session.messages.length === 0 && message.role === 'user';
+          return {
+            ...session,
+            title: isFirstUserMessage ? titleFromMessage(message.content) : session.title,
+            messages: [...session.messages, message],
+            updatedAt: new Date().toISOString()
+          };
+        }),
+        activeSessionId: sessionId
+      }));
+    },
+    updateMessage: (sessionId, messageId, update) => {
+      set((state) => ({
+        sessions: state.sessions.map((session) => {
+          if (session.id !== sessionId) return session;
+          return {
+            ...session,
+            messages: session.messages.map((message) => {
+              if (message.id !== messageId) return message;
+              return typeof update === 'function' ? update(message) : { ...message, ...update };
+            }),
+            updatedAt: new Date().toISOString()
+          };
+        })
+      }));
+    },
+    setBackendSessionId: (sessionId, backendSessionId) => {
+      set((state) => ({
+        sessions: state.sessions.map((session) => (session.id === sessionId ? { ...session, backendSessionId } : session))
+      }));
+    },
+    resetActiveSession: () => {
+      set((state) => ({
+        sessions: state.sessions.map((session) =>
+          session.id === state.activeSessionId
+            ? {
+                ...session,
+                title: 'New chat',
+                messages: [],
+                backendSessionId: createBackendSessionId(),
+                updatedAt: new Date().toISOString()
+              }
+            : session
+        ),
+        documents: []
+      }));
+    },
+    resetMessages: () => get().resetActiveSession(),
+    setDocuments: (documents) => set({ documents: sortDocuments(documents) }),
+    upsertDocument: (document) => {
+      set((state) => ({
+        documents: sortDocuments([document, ...state.documents.filter((item) => item.document_id !== document.document_id)])
+      }));
+    },
+    setTyping: (value) => set({ isTyping: value }),
+    setUploadOpen: (value) => set({ isUploadOpen: value }),
+    toggleTheme: () => {
+      const nextTheme = get().theme === 'dark' ? 'light' : 'dark';
+      if (typeof window !== 'undefined') {
+        window.localStorage.setItem('rag-theme', nextTheme);
+      }
+      set({ theme: nextTheme });
+    },
+    restoreTheme: () => {
+      if (typeof window === 'undefined') return;
+      const storedTheme = window.localStorage.getItem('rag-theme');
+      const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+      const nextTheme = storedTheme === 'light' || storedTheme === 'dark' ? storedTheme : prefersDark ? 'dark' : 'light';
+      set({ theme: nextTheme });
     }
-  )
+  })
 );

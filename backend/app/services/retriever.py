@@ -9,6 +9,7 @@ from langchain_core.documents import Document
 
 from app.core.config import Settings, get_settings
 from app.schemas.chat import SourceCitation
+from app.services.temp_sessions import TempSessionManager
 from app.services.vector_store import get_vector_store
 
 logger = logging.getLogger(__name__)
@@ -42,14 +43,26 @@ def _fallback_chunk_id(metadata: dict[str, object], content: str) -> str:
 class RetrieverService:
     def __init__(self, settings: Settings | None = None) -> None:
         self.settings = settings or get_settings()
+        self.sessions = TempSessionManager(self.settings)
 
-    def retrieve(self, query: str) -> list[RetrievedChunk]:
-        vector_store = get_vector_store()
+    def retrieve(self, query: str, *, session_id: str, document_ids: list[str] | None = None) -> list[RetrievedChunk]:
+        paths = self.sessions.ensure_session(session_id)
+        if not paths.index.exists():
+            return []
+
+        vector_store = get_vector_store(session_id=session_id, settings=self.settings)
         ranked: list[RetrievedChunk] = []
+        where: dict[str, object] = {"session_id": session_id}
 
         try:
-            scored_results = vector_store.similarity_search_with_relevance_scores(query, k=self.settings.retrieval_k)
+            scored_results = vector_store.similarity_search_with_relevance_scores(
+                query,
+                k=self.settings.retrieval_k,
+                where=where,
+            )
             for document, score in scored_results:
+                if not self._matches_document_filter(document, document_ids):
+                    continue
                 if score is None or score >= self.settings.min_relevance_score:
                     ranked.append(RetrievedChunk(document=document, score=score))
         except Exception as error:
@@ -57,7 +70,8 @@ class RetrieverService:
             try:
                 ranked.extend(
                     RetrievedChunk(document=document, score=None)
-                    for document in vector_store.similarity_search(query, k=self.settings.retrieval_k)
+                    for document in vector_store.similarity_search(query, k=self.settings.retrieval_k, where=where)
+                    if self._matches_document_filter(document, document_ids)
                 )
             except Exception as fallback_error:
                 logger.warning("Similarity retrieval failed: %s", fallback_error)
@@ -68,12 +82,23 @@ class RetrieverService:
                 query,
                 k=self.settings.retrieval_k,
                 fetch_k=max(self.settings.mmr_fetch_k, self.settings.retrieval_k),
+                where=where,
             )
-            ranked.extend(RetrievedChunk(document=document, score=None) for document in mmr_docs)
+            ranked.extend(
+                RetrievedChunk(document=document, score=None)
+                for document in mmr_docs
+                if self._matches_document_filter(document, document_ids)
+            )
         except Exception as error:
             logger.debug("MMR retrieval skipped: %s", error)
 
         return self._dedupe(ranked)[: self.settings.retrieval_k]
+
+    @staticmethod
+    def _matches_document_filter(document: Document, document_ids: list[str] | None) -> bool:
+        if not document_ids:
+            return True
+        return str((document.metadata or {}).get("document_id") or "") in set(document_ids)
 
     @staticmethod
     def _dedupe(chunks: list[RetrievedChunk]) -> list[RetrievedChunk]:

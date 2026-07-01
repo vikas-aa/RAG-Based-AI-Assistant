@@ -15,19 +15,19 @@ export function ThemeToggle() {
     <button
       type="button"
       onClick={toggleTheme}
-      className="premium-muted relative inline-flex h-10 w-[76px] items-center rounded-lg p-1 transition hover:border-zinc-300 dark:hover:border-white/20"
+      className="relative inline-flex h-10 w-[76px] items-center rounded-xl border border-[var(--line)] bg-[var(--control-bg)] p-1 text-[var(--muted-fg)] shadow-sm transition hover:bg-[var(--control-hover-bg)] hover:text-[var(--app-fg)]"
       aria-label={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
       title={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
     >
       <motion.span
-        className="absolute inset-y-1 w-8 rounded-md bg-white shadow-sm dark:bg-white/12"
+        className="absolute inset-y-1 w-8 rounded-lg bg-[var(--button-bg)] shadow-sm"
         animate={{ x: isDark ? 34 : 0 }}
         transition={reduceMotion ? { duration: 0 } : { type: 'spring', stiffness: 420, damping: 34 }}
       />
-      <span className={cn('relative z-10 flex h-8 w-8 items-center justify-center rounded-md', !isDark ? 'text-zinc-950' : 'text-zinc-500')}>
+      <span className={cn('relative z-10 flex h-8 w-8 items-center justify-center rounded-md', !isDark ? 'text-[var(--button-fg)]' : 'text-[var(--muted-fg)]')}>
         <SunMedium className="h-4 w-4" />
       </span>
-      <span className={cn('relative z-10 flex h-8 w-8 items-center justify-center rounded-md', isDark ? 'text-white' : 'text-zinc-500')}>
+      <span className={cn('relative z-10 flex h-8 w-8 items-center justify-center rounded-md', isDark ? 'text-[var(--button-fg)]' : 'text-[var(--muted-fg)]')}>
         <Moon className="h-4 w-4" />
       </span>
     </button>

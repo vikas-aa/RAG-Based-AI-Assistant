@@ -9,10 +9,10 @@ export function AppToaster() {
       toastOptions={{
         style: {
           borderRadius: '0.5rem',
-          background: 'rgba(24, 24, 27, 0.96)',
-          color: '#e2e8f0',
-          border: '1px solid rgba(255, 255, 255, 0.12)',
-          boxShadow: '0 18px 60px rgba(0, 0, 0, 0.22)'
+          background: 'var(--card-bg)',
+          color: 'var(--card-fg)',
+          border: '1px solid var(--line)',
+          boxShadow: '0 18px 60px rgba(15, 23, 42, 0.18)'
         }
       }}
     />
